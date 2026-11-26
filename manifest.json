@@ -1,0 +1,9 @@
+{
+  "name": "Napi Óra és Gyógyszer Emlékeztető",
+  "short_name": "Gyógyszer Óra",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#08090c",
+  "theme_color": "#1e3a5f"
+}
