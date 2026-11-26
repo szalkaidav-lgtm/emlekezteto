@@ -89,7 +89,7 @@ export const SCHEDULE_WINDOWS = [
     headline: "REGGELI GYÓGYSZER",
     subtext: "Nézd meg a rekeszt! Ha benne van, vedd be."
   },
-  {
+/*  {
     id: "nappal",
     start: "09:00",
     end: "20:00",
@@ -97,10 +97,10 @@ export const SCHEDULE_WINDOWS = [
     icon: "rest",
     headline: "MOST NINCS GYÓGYSZER",
     subtext: "Minden rendben van."
-  }
+  }*/
 
   /* PÉLDA: Ha később déli gyógyszert is beállítanál, a fenti "nappal" helyett
-     bontsd 3 részre így (a tesztelő azonnal követni fogja!):
+     bontsd 3 részre így (a tesztelő azonnal követni fogja!): */
   {
     id: "delelott",
     start: "09:00",
@@ -129,7 +129,7 @@ export const SCHEDULE_WINDOWS = [
     headline: "MOST NINCS GYÓGYSZER",
     subtext: "Minden rendben van."
   }
-  */
+  /**/
 ];
 
 export const REFRESH_INTERVAL_MS = 10000;
