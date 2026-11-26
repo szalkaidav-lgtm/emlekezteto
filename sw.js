@@ -1,4 +1,4 @@
-const CACHE_NAME = "gyogyszer-ora-v4";
+const CACHE_NAME = "gyogyszer-ora-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,11 +13,10 @@ const ASSETS = [
   "./js/timeService.js",
   "./js/scheduleEngine.js",
   "./js/uiRenderer.js",
-  "./js/kioskGuard.js"
+  "./js/kioskGuard.js",
   "./js/testMode.js"
 ];
 
-// Telepítéskor elmentünk minden fájlt offline használatra
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
@@ -25,25 +24,29 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Régi cache-ek takarítása frissítéskor
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
     )
   );
   self.clients.claim();
 });
 
-// Hálózat-első stratégia: ha van net, frissít; ha nincs net, offline cache-ből adja
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request.url, { cache: "no-cache" })
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (response && response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
