@@ -6,7 +6,7 @@ export function createTestController(onTimeChange) {
   const isEnabled = Boolean(TEST_MODE.enabled || activeByUrl);
 
   let simulatedDate = new Date();
-  simulatedDate.setMinutes(0, 0, 0);
+  simulatedDate.setMinutes(simulatedDate.getMinutes() >= 30 ? 30 : 0, 0, 0);
   let autoPlayTimer = null;
 
   if (!isEnabled) {
@@ -35,10 +35,15 @@ export function createTestController(onTimeChange) {
     }
   }
 
+  function getHalfHourSlot(date) {
+    return date.getHours() * 2 + (date.getMinutes() >= 30 ? 1 : 0);
+  }
+
   function formatStatus(date) {
     const days = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
     const h = String(date.getHours()).padStart(2, "0");
-    return `TESZT ÜZEMMÓD • Szimulált idő: ${days[date.getDay()]}, ${h}:00`;
+    const m = String(date.getMinutes()).padStart(2, "0");
+    return `TESZT ÜZEMMÓD • Szimulált idő: ${days[date.getDay()]}, ${h}:${m}`;
   }
 
   function init() {
@@ -51,17 +56,20 @@ export function createTestController(onTimeChange) {
       </div>
       <div class="teszt-tartalom">
         <div class="teszt-sor">
-          <button type="button" class="teszt-gomb" id="teszt-elozo">-1 óra</button>
-          <input type="range" min="0" max="23" value="${simulatedDate.getHours()}" class="teszt-csuszka" id="teszt-csuszka" aria-label="Óra kiválasztása">
-          <button type="button" class="teszt-gomb" id="teszt-kovetkezo">+1 óra</button>
+          <button type="button" class="teszt-gomb" id="teszt-elozo-ora">-1 óra</button>
+          <button type="button" class="teszt-gomb" id="teszt-elozo-fel">-30 perc</button>
+          <input type="range" min="0" max="47" value="${getHalfHourSlot(simulatedDate)}" class="teszt-csuszka" id="teszt-csuszka" aria-label="Félóra kiválasztása">
+          <button type="button" class="teszt-gomb" id="teszt-kov-fel">+30 perc</button>
+          <button type="button" class="teszt-gomb" id="teszt-kov-ora">+1 óra</button>
           <button type="button" class="teszt-gomb kiemelt" id="teszt-play">▶ 24 órás lejátszás</button>
         </div>
         <div class="teszt-sor">
-          <button type="button" class="teszt-gomb" data-preset="23">23:00 (Éjjel)</button>
-          <button type="button" class="teszt-gomb" data-preset="4">04:00 (Kelés)</button>
-          <button type="button" class="teszt-gomb" data-preset="7">07:00 (Gyógyszer)</button>
-          <button type="button" class="teszt-gomb" data-preset="12">12:00 (Dél)</button>
-          <button type="button" class="teszt-gomb" data-preset="18">18:00 (Este)</button>
+          <button type="button" class="teszt-gomb" data-h="23" data-m="0">23:00 (Éjjel)</button>
+          <button type="button" class="teszt-gomb" data-h="4" data-m="0">04:00 (Kelés)</button>
+          <button type="button" class="teszt-gomb" data-h="6" data-m="30">06:30 (Félóra)</button>
+          <button type="button" class="teszt-gomb" data-h="7" data-m="0">07:00 (Gyógyszer)</button>
+          <button type="button" class="teszt-gomb" data-h="12" data-m="0">12:00 (Dél)</button>
+          <button type="button" class="teszt-gomb" data-h="18" data-m="0">18:00 (Este)</button>
           <button type="button" class="teszt-gomb veszely" id="teszt-ack-torles">Nyugtázás törlése</button>
           <button type="button" class="teszt-gomb" id="teszt-valos">Valós óra</button>
         </div>
@@ -74,7 +82,7 @@ export function createTestController(onTimeChange) {
     const playBtn = panel.querySelector("#teszt-play");
 
     const syncUI = () => {
-      sliderEl.value = simulatedDate.getHours();
+      sliderEl.value = getHalfHourSlot(simulatedDate);
       statusEl.textContent = formatStatus(simulatedDate);
       onTimeChange();
     };
@@ -83,13 +91,25 @@ export function createTestController(onTimeChange) {
       panel.classList.toggle("minimalizalt");
     });
 
-    panel.querySelector("#teszt-elozo").addEventListener("click", () => {
+    panel.querySelector("#teszt-elozo-ora").addEventListener("click", () => {
       stopAutoPlay(playBtn);
       simulatedDate.setHours(simulatedDate.getHours() - 1);
       syncUI();
     });
 
-    panel.querySelector("#teszt-kovetkezo").addEventListener("click", () => {
+    panel.querySelector("#teszt-elozo-fel").addEventListener("click", () => {
+      stopAutoPlay(playBtn);
+      simulatedDate.setMinutes(simulatedDate.getMinutes() - 30);
+      syncUI();
+    });
+
+    panel.querySelector("#teszt-kov-fel").addEventListener("click", () => {
+      stopAutoPlay(playBtn);
+      simulatedDate.setMinutes(simulatedDate.getMinutes() + 30);
+      syncUI();
+    });
+
+    panel.querySelector("#teszt-kov-ora").addEventListener("click", () => {
       stopAutoPlay(playBtn);
       simulatedDate.setHours(simulatedDate.getHours() + 1);
       syncUI();
@@ -97,14 +117,15 @@ export function createTestController(onTimeChange) {
 
     sliderEl.addEventListener("input", (e) => {
       stopAutoPlay(playBtn);
-      simulatedDate.setHours(Number(e.target.value), 0, 0, 0);
+      const slot = Number(e.target.value);
+      simulatedDate.setHours(Math.floor(slot / 2), (slot % 2) * 30, 0, 0);
       syncUI();
     });
 
-    panel.querySelectorAll("[data-preset]").forEach((btn) => {
+    panel.querySelectorAll("[data-h]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stopAutoPlay(playBtn);
-        simulatedDate.setHours(Number(btn.dataset.preset), 0, 0, 0);
+        simulatedDate.setHours(Number(btn.dataset.h), Number(btn.dataset.m), 0, 0);
         syncUI();
       });
     });
@@ -115,9 +136,9 @@ export function createTestController(onTimeChange) {
       } else {
         playBtn.textContent = "⏸ Megállítás";
         autoPlayTimer = setInterval(() => {
-          simulatedDate.setHours(simulatedDate.getHours() + 1);
+          simulatedDate.setMinutes(simulatedDate.getMinutes() + 30);
           syncUI();
-        }, 1500); // 1,5 másodpercenként léptet 1 órát
+        }, 1200); // 1,2 másodpercenként fél órát léptet
       }
     });
 

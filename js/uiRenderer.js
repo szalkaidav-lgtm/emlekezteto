@@ -1,3 +1,5 @@
+import { HOURLY_WAIT_COLORS } from './config.js';
+
 const ICONS = {
   moon: `
     <svg viewBox="0 0 24 24" fill="currentColor">
@@ -33,7 +35,7 @@ export class UIRenderer {
   }
 
   render(timeInfo, scheduleState) {
-    const renderKey = `${timeInfo.dateKey}-${timeInfo.hour24}-${scheduleState.id}-${scheduleState.showAckButton}`;
+    const renderKey = `${timeInfo.dateKey}-${timeInfo.hour24}-${timeInfo.halfHourSlot}-${scheduleState.id}-${scheduleState.showAckButton}`;
     if (this.lastRenderKey === renderKey) return;
     this.lastRenderKey = renderKey;
 
@@ -45,5 +47,14 @@ export class UIRenderer {
 
     this.ackBtnEl.classList.toggle("rejtett", !scheduleState.showAckButton);
     document.body.className = scheduleState.theme;
+
+    // Óránkénti színárnyalat alkalmazása a várakozási időszakokban
+    const hourlyBg = HOURLY_WAIT_COLORS[timeInfo.hour24];
+    if (scheduleState.theme === "theme-wait" && hourlyBg) {
+      document.body.style.backgroundColor = hourlyBg;
+    } else {
+      // Zöld gyógyszeridőnél és éjszakánál visszaadja az irányítást a themes.css-nek
+      document.body.style.backgroundColor = "";
+    }
   }
 }

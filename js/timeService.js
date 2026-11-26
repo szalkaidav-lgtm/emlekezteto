@@ -19,10 +19,15 @@ function getDateKey(date) {
 
 export function getTimeInfo(date = new Date()) {
   const hour24 = date.getHours();
+  const minute = date.getMinutes();
+  const totalMinutes = hour24 * 60 + minute;
+  const halfHourSlot = Math.floor(minute / 30); // 0 (:00-:29) vagy 1 (:30-:59)
+
   const dayName = DAYS_HU[date.getDay()];
   const periodLabel = getPeriodLabel(hour24);
   const hour12 = format12Hour(hour24);
 
+  // A betegnek szánt kiírás szigorúan EGÉSZ óra marad!
   let formattedTime = `${periodLabel}, ${hour12} óra van`;
   if (hour24 === 12) {
     formattedTime = "DÉL van, 12 óra";
@@ -33,6 +38,9 @@ export function getTimeInfo(date = new Date()) {
   return {
     dateKey: getDateKey(date),
     hour24,
+    minute,
+    totalMinutes,
+    halfHourSlot,
     dayName,
     formattedTime
   };

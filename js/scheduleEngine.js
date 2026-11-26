@@ -1,10 +1,22 @@
 import { SCHEDULE_WINDOWS, ENABLE_ACK_BUTTON } from './config.js';
 
-function isHourInWindow(hour, startHour, endHour) {
-  if (startHour < endHour) {
-    return hour >= startHour && hour < endHour;
+function parseTimeToMinutes(timeValue) {
+  if (typeof timeValue === "number") {
+    return Math.round(timeValue * 60);
   }
-  return hour >= startHour || hour < endHour;
+  const [hStr, mStr = "0"] = String(timeValue).split(":");
+  return Number(hStr) * 60 + Number(mStr);
+}
+
+function isTimeInWindow(totalMinutes, startStr, endStr) {
+  const startMin = parseTimeToMinutes(startStr);
+  const endMin = parseTimeToMinutes(endStr);
+
+  if (startMin < endMin) {
+    return totalMinutes >= startMin && totalMinutes < endMin;
+  }
+  // Éjfélen átnyúló ablak (pl. 20:00 -> 04:00)
+  return totalMinutes >= startMin || totalMinutes < endMin;
 }
 
 function getAckStorageKey(dateKey, windowId) {
@@ -30,7 +42,7 @@ function isWindowAcknowledged(dateKey, windowId) {
 
 export function getCurrentScheduleState(timeInfo) {
   const match = SCHEDULE_WINDOWS.find(win =>
-    isHourInWindow(timeInfo.hour24, win.startHour, win.endHour)
+    isTimeInWindow(timeInfo.totalMinutes, win.start, win.end)
   );
 
   if (!match) {
@@ -44,14 +56,13 @@ export function getCurrentScheduleState(timeInfo) {
     };
   }
 
-  // Ha engedélyezve van a gomb és ma már megnyomták ebben az ablakban
   if (match.canAcknowledge && isWindowAcknowledged(timeInfo.dateKey, match.id)) {
     return {
       id: `${match.id}_acked`,
       theme: "theme-wait",
       icon: "pillCheck",
       headline: "GYÓGYSZER BEVÉVE",
-      subtext: "Mára már nincs több teendőd.",
+      subtext: "Ebben az idősávban már nincs több teendőd.",
       showAckButton: false
     };
   }
